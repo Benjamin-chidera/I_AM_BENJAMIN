@@ -9,6 +9,8 @@ on:
 jobs:
   verify:
     runs-on: ubuntu-latest
+    env:
+      pnpm_config_strict_dep_builds: "false"
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
