@@ -30,7 +30,7 @@ export const EXPERIENCES: readonly ExperienceItem[] = [
     highlights: [
       {
         label: "CuraFlux",
-        url: "https://curaflux.netlify.app/",
+        url: "https://curaflux.app/",
       },
     ],
   },
@@ -67,14 +67,6 @@ export const EXPERIENCES: readonly ExperienceItem[] = [
       {
         label: "Tech Studio Academy",
         url: "https://techstudioacademy.com",
-      },
-      {
-        label: "Skycom",
-        url: "https://skycom.vercel.app/",
-      },
-      {
-        label: "10x Revenue",
-        url: "https://10-x.vercel.app/",
       },
     ],
   },
