@@ -13,7 +13,7 @@ Built as a fast, zero-backend static React + TypeScript application designed for
 - **Static-first data layer (`src/data/`):** Portfolio content (profile, bio, experience, open-source & collaborative contributions, skills, and verified credentials) is compiled directly from strongly typed TypeScript modules rather than fetched from a backend API. Eliminating runtime database calls removed cold-start latency entirely and keeps page loads instantaneous on CDN edge hosting.
 - **Route-level code splitting:** Secondary routes (`/about`, `/contributions`, `/experience`, `/skills`, `/certifications`, `/contact`) are lazy-loaded via `React.lazy`, with `<Suspense>` scoped inside `PageLayout` around `<Outlet />` so top-level navigation remains mounted across transitions.
 - **Zero-rerender ambient animation:** `FloatingSkillBubbles` animates background skill orbs via direct `translate3d` updates inside a single `requestAnimationFrame` loop (zero React re-renders per frame), pauses automatically when `document.hidden` is true, and respects `prefers-reduced-motion`.
-- **Security & delivery hardening:** Zero `dangerouslySetInnerHTML` usage, no hardcoded third-party keys (EmailJS configuration is loaded strictly from `VITE_*` environment variables), and production HTTP security + immutable `/assets/*` cache headers configured in `vercel.json`.
+- **Security & delivery hardening:** Zero `dangerouslySetInnerHTML` usage, server-side contact delivery via a Vercel Serverless Function (`api/contact.ts`) with Resend and React Email (so API keys never ship to the browser), honeypot spam filtering, per-IP rate limiting, and production HTTP security + immutable `/assets/*` cache headers configured in `vercel.json`.
 - **Automated quality gates:** Strict TypeScript (`noEmit`, `strict`, `noUnusedLocals`, `noUnusedParameters`), ESLint (`--max-warnings 0`), Vitest + React Testing Library integration tests, and production bundle verification run on every push and pull request via GitHub Actions on Node 26 LTS.
 
 ---
@@ -26,7 +26,7 @@ Built as a fast, zero-backend static React + TypeScript application designed for
 | Build & Bundling | Vite 5 |
 | Styling & Motion | Tailwind CSS 3, Framer Motion |
 | Routing | React Router 6 |
-| Contact Delivery | EmailJS (`@emailjs/browser`) |
+| Contact Delivery | Vercel Functions (`api/contact.ts`), Resend, React Email |
 | Testing | Vitest, React Testing Library, jsdom |
 | CI & Hosting | GitHub Actions (Node 26 LTS, pnpm 11), Vercel |
 
@@ -37,6 +37,8 @@ Built as a fast, zero-backend static React + TypeScript application designed for
 ```text
 .
 ├── .github/workflows/ci.yml    # Typecheck, lint, test, and build pipeline
+├── api/                        # Vercel Serverless Functions (contact.ts)
+├── emails/                     # React Email templates (owner notification + visitor auto-reply)
 ├── public/                     # Static assets, robots.txt, sitemap.xml
 ├── src/
 │   ├── __tests__/              # Vitest + RTL integration & data integrity tests
@@ -77,6 +79,7 @@ pnpm lint        # ESLint with zero warnings allowed
 pnpm test        # Vitest integration and data integrity suite
 pnpm build       # Production bundle build
 pnpm preview     # Preview production build locally
+pnpm email:dev   # Preview React Email templates at http://localhost:3001
 ```
 
 ---
@@ -87,9 +90,9 @@ Configure the following keys in `.env` locally and in your Vercel project settin
 
 | Variable | Purpose |
 | --- | --- |
-| `VITE_EMAILJS_SERVICE_ID` | EmailJS service identifier for contact form submissions |
-| `VITE_EMAILJS_TEMPLATE_ID` | EmailJS email template identifier |
-| `VITE_EMAILJS_PUBLIC_KEY` | EmailJS public key |
+| `RESEND_API_KEY` | Server-side Resend API key used by `api/contact.ts` |
+| `CONTACT_TO_EMAIL` | Destination inbox (`discoverbenix@gmail.com`) |
+| `CONTACT_FROM_EMAIL` | Verified sender address (defaults to `Benjamin Chidera <onboarding@resend.dev>`; set to e.g. `Benjamin Chidera <hello@discoverbenix.com>` after verifying your domain in Resend) |
 
 ---
 

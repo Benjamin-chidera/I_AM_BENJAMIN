@@ -2,14 +2,14 @@ import { type FormEvent, useRef, useState } from "react";
 import { motion } from "framer-motion";
 import { IoMail } from "react-icons/io5";
 import { FaGithub, FaLinkedin } from "react-icons/fa";
-import emailjs from "@emailjs/browser";
 import { Success } from "../../components/modal/Success";
 import { Loader } from "../../components/modal/Loader";
 import { PROFILE, SOCIALS } from "../../data/profile";
 
-const EMAILJS_SERVICE_ID = import.meta.env.VITE_EMAILJS_SERVICE_ID;
-const EMAILJS_TEMPLATE_ID = import.meta.env.VITE_EMAILJS_TEMPLATE_ID;
-const EMAILJS_PUBLIC_KEY = import.meta.env.VITE_EMAILJS_PUBLIC_KEY;
+interface ContactApiResponse {
+  readonly ok?: boolean;
+  readonly error?: string;
+}
 
 export const Contact = () => {
   const [open, setOpen] = useState(false);
@@ -26,31 +26,50 @@ export const Contact = () => {
     event.preventDefault();
     setErrorMessage("");
 
-    if (
-      !EMAILJS_SERVICE_ID ||
-      !EMAILJS_TEMPLATE_ID ||
-      !EMAILJS_PUBLIC_KEY ||
-      !form.current
-    ) {
-      setErrorMessage(
-        `The contact form is not configured yet. Please email me directly at ${PROFILE.email}.`
-      );
+    if (!form.current) {
+      return;
+    }
+
+    const formData = new FormData(form.current);
+    const name = String(formData.get("user_name") ?? "").trim();
+    const email = String(formData.get("user_email") ?? "").trim();
+    const message = String(formData.get("message") ?? "").trim();
+    const website = String(formData.get("website") ?? "").trim();
+
+    if (name.length < 2) {
+      setErrorMessage("Please enter your name (at least 2 characters).");
+      return;
+    }
+    if (message.length < 10) {
+      setErrorMessage("Please enter a message of at least 10 characters.");
       return;
     }
 
     setLoading(true);
     try {
-      await emailjs.sendForm(
-        EMAILJS_SERVICE_ID,
-        EMAILJS_TEMPLATE_ID,
-        form.current,
-        { publicKey: EMAILJS_PUBLIC_KEY }
-      );
+      const response = await fetch("/api/contact", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name, email, message, website }),
+      });
+
+      const data = (await response
+        .json()
+        .catch(() => ({}))) as ContactApiResponse;
+
+      if (!response.ok || !data.ok) {
+        setErrorMessage(
+          data.error ||
+            `Could not send your message right now. Please try again or email ${PROFILE.email} directly.`
+        );
+        return;
+      }
+
       setOpen(true);
       form.current.reset();
     } catch {
       setErrorMessage(
-        `Could not send your message right now. Please try again or email ${PROFILE.email} directly.`
+        `Could not reach the mail service right now. Please try again or email ${PROFILE.email} directly.`
       );
     } finally {
       setLoading(false);
@@ -150,6 +169,16 @@ export const Contact = () => {
             ref={form}
             onSubmit={sendEmail}
           >
+            {/* Hidden honeypot field to filter automated spam bots */}
+            <input
+              type="text"
+              name="website"
+              tabIndex={-1}
+              autoComplete="off"
+              aria-hidden="true"
+              className="hidden"
+            />
+
             <div>
               <label
                 htmlFor="contact-name"
@@ -162,6 +191,8 @@ export const Contact = () => {
                 name="user_name"
                 id="contact-name"
                 autoComplete="name"
+                minLength={2}
+                maxLength={100}
                 placeholder="Your name"
                 className="w-full rounded-xl border border-white/15 bg-[#13132b] px-4 py-3 text-white placeholder-slate-400 transition-colors focus:border-cyan-400 focus:outline-none"
                 required
@@ -180,6 +211,7 @@ export const Contact = () => {
                 name="user_email"
                 id="contact-email"
                 autoComplete="email"
+                maxLength={254}
                 placeholder="you@example.com"
                 className="w-full rounded-xl border border-white/15 bg-[#13132b] px-4 py-3 text-white placeholder-slate-400 transition-colors focus:border-cyan-400 focus:outline-none"
                 required
@@ -197,6 +229,8 @@ export const Contact = () => {
                 name="message"
                 id="contact-message"
                 rows={8}
+                minLength={10}
+                maxLength={3000}
                 className="w-full resize-none rounded-xl border border-white/15 bg-[#13132b] px-4 py-3 text-white placeholder-slate-400 transition-colors focus:border-cyan-400 focus:outline-none"
                 placeholder="Tell me about what you're working on or how we can collaborate..."
                 required
